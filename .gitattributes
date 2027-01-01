@@ -1,0 +1,2 @@
+/scripts/detect_architecture.sh text eol=lf
+/tests/test_detect_architecture.sh text eol=lf
