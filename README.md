@@ -2,6 +2,23 @@
 
 A [Claude Code](https://docs.anthropic.com/en/docs/claude-code) skill that automates end-to-end SaaS deployment using **Vercel** (frontend), **Railway** (backend + database), and **Stripe** (payments). Provision infrastructure, wire services together, and deploy — all from a single command.
 
+## Compare application roots offline
+
+For a monorepo or unfamiliar checkout, start with a local report. Python 3.10 or later is sufficient. This standalone tool needs no deployment account.
+
+```bash
+python scripts/root_plan.py /path/to/repo
+python scripts/root_plan.py /path/to/repo --depth 4 --format html --output roots.html
+python scripts/root_plan.py /path/to/repo --format json
+```
+
+Open the HTML file to filter by role, folder or framework. Pick two candidates to compare their build markers, known package script names and nearest JavaScript lockfiles. **Save notes** exports the selection as plain text. Keep the report local when folder names are private.
+
+- The read-only pass checks file names and reads each visible `package.json` once, up to 2 MiB. It skips hidden directories, links, installed dependencies and common generated folders. It never loads environment files or executes project commands.
+- By default the pass covers three levels below the root. The allowed depth range is 0–8. A count of deeper folders shows where a narrower follow-up might help. Limits are 4,096 directories and 200,000 entries. Inaccessible directories or scan limits produce a partial report and exit status 2. Output files must be new.
+- Framework and service labels are evidence to check. A lockfile in an ancestor may belong to another workspace. Shared packages, Docker contexts and static examples can appear alongside runnable apps. Verify the desired entry point and install location separately.
+- The existing shell detector still handles a single directory and can include example configuration hints. Selection in this report never starts provisioning.
+
 ## What It Does
 
 Run `/deploy` in Claude Code and the agent will:
@@ -87,6 +104,8 @@ deploy/
 ├── SKILL.md                        # Skill definition (agent prompt)
 ├── scripts/
 │   ├── deploy_config.py            # .deploy.json config manager
+│   ├── root_plan.py                # Local comparison of candidate app folders
+│   ├── root_plan.html              # Self-contained offline report template
 │   ├── detect_architecture.sh      # App architecture detector
 │   ├── railway_client.sh           # Railway GraphQL API client
 │   ├── vercel_client.sh            # Vercel REST API client
@@ -99,6 +118,7 @@ deploy/
 ├── evals/
 │   └── evals.json                  # Skill evaluation prompts
 └── tests/
+    ├── test_root_plan.py           # Offline discovery and export tests
     ├── test_deploy_config.py       # Python config manager tests
     └── test_detect_architecture.sh # Architecture detection tests
 ```
@@ -153,7 +173,7 @@ Thin wrappers around the Railway GraphQL and Vercel REST APIs:
 
 ```bash
 # Python tests (deploy_config.py)
-python -m pytest tests/test_deploy_config.py -v
+python -m pytest tests/test_deploy_config.py tests/test_root_plan.py -v
 
 # Shell tests (detect_architecture.sh)
 bash tests/test_detect_architecture.sh
@@ -165,7 +185,7 @@ bash tests/test_detect_architecture.sh
 - Cannot complete Stripe OAuth flows (user must click through)
 - Cannot configure DNS at domain registrars (provides records to add)
 - Cannot switch Stripe to live mode (requires KYC in Stripe Dashboard)
-- Monorepo support is limited — handles one app at a time
+- The local comparison supports multiple candidates. Deployment handles one selected app at a time.
 - Cannot enter payment information on any platform
 
 ## License
